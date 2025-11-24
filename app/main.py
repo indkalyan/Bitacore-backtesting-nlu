@@ -6,6 +6,7 @@ from app.core.backtest import BacktestEngine
 from app.models.requests import BacktestRequest, PromptRequest
 from app.models.responses import BacktestResponse, PromptResponse
 from app.services.data_loader import get_data_loader
+from app.services.llm_parser import get_parser
 
 load_dotenv()
 
@@ -38,6 +39,7 @@ async def run_backtest(
         engine: BacktestEngine = Depends(get_backtest_engine)
 ) -> BacktestResponse:
     try:
+        print("request received -> ", request, type(request))
         weights, execution_time = engine.run(request)
 
         return BacktestResponse(
@@ -62,19 +64,19 @@ async def run_backtest(
 )
 async def run_backtest_from_prompt(
         request: PromptRequest,
+        engine: BacktestEngine = Depends(get_backtest_engine)
 ) -> PromptResponse:
 
     try:
+        parser = get_parser()
+        backtest_request = parser.parse_prompt(request.prompt)
+        print("backtest request ->", backtest_request, type(backtest_request))
+        weights, execution_time = engine.run(backtest_request)
         return PromptResponse(
-            execution_time_seconds=round(1000000, 6),
-            weights={"2023-01-01": {"AAPL": 0.5, "GOOG": 0.5}},
-            interpreted_request={
-        "calendar_rules": "backtest",
-        "portfolio_creation": "test",
-        "weighting": {}
-    }
+            execution_time_seconds=round(execution_time, 6),
+            weights=weights,
+            interpreted_request=backtest_request.model_dump()
         )
-
 
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Backtest failed: {str(e)}")

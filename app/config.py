@@ -13,7 +13,7 @@ class Settings(BaseSettings):
     DEFAULT_END_DATE: str = "2025-01-22"
     
     # LLM Configuration (for prompt parsing)
-    LLM_API_KEY: str = ""
+    LLM_API_KEY: str = "not required for local"
     LLM_MODEL: str = "llama3.1:latest"
     
     # API Settings
