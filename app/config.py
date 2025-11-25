@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     # LLM Configuration (for prompt parsing)
     LLM_API_KEY: str = "not required for local"
     LLM_MODEL: str = "llama3.1:latest"
+    LLM_API_URL: str = "http://ollama:11434/v1"
     
     # API Settings
     API_TITLE: str = "Backtesting API"

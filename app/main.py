@@ -1,19 +1,43 @@
+from contextlib import asynccontextmanager
 from fastapi import FastAPI,HTTPException, Depends
-import os
-from dotenv import load_dotenv
 
+from app.config import settings
 from app.core.backtest import BacktestEngine
 from app.models.requests import BacktestRequest, PromptRequest
-from app.models.responses import BacktestResponse, PromptResponse
-from app.services.data_loader import get_data_loader
+from app.models.responses import BacktestResponse, PromptResponse, ErrorResponse
+from app.services.data_loader import get_data_loader, DataLoader, set_data_loader
 from app.services.llm_parser import get_parser
 
-load_dotenv()
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """
+    Application lifespan handler.
+    Initializes resources on startup and cleans up on shutdown.
+    """
+    data_loader = DataLoader()
+    set_data_loader(data_loader)
+    available_fields = data_loader.list_available_fields()
+    if available_fields:
+        print(f"Available data fields: {available_fields}")
+    else:
+        print(f"Warning: No data files found in {settings.DATA_DIR}")
+
+    yield
+
+    # Shutdown: Clean up
+    data_loader.clear_cache()
+
 
 app = FastAPI(
-    title=os.getenv("API_TITLE"),
-    version=os.getenv("API_VERSION"),
-    description=os.getenv("API_DESCRIPTION")
+    title=settings.API_TITLE,
+    version=settings.API_VERSION,
+    description=settings.API_DESCRIPTION,
+    lifespan=lifespan,
+    responses={
+        400: {"model": ErrorResponse, "description": "Bad Request"},
+        500: {"model": ErrorResponse, "description": "Internal Server Error"},
+    }
 )
 
 
@@ -101,9 +125,9 @@ async def health_check():
 async def root():
     """Root endpoint with API information."""
     return {
-        "name": os.getenv("API_TITLE"),
-        "version": os.getenv("API_VERSION"),
-        "description": os.getenv("API_DESCRIPTION"),
+        "name": settings.API_TITLE,
+        "version": settings.API_VERSION,
+        "description": settings.API_DESCRIPTION,
         "endpoints": {
             "/backtest": "POST - Run backtest with structured JSON",
             "/backtest-prompt": "POST - Run backtest with natural language",

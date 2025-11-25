@@ -50,12 +50,13 @@ class LLMPromptParser:
     def __init__(self, api_key: str = None):
         self.api_key = api_key or settings.LLM_API_KEY
         self.model = settings.LLM_MODEL
+        self.url = settings.LLM_API_URL
         self._client = None
 
     @property
     def client(self):
         if self._client is None:
-            self._client = OpenAI(base_url="http://localhost:11434/v1", api_key=self.api_key,
+            self._client = OpenAI(base_url=self.url, api_key=self.api_key,
     )
         return self._client
 

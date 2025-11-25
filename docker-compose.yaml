@@ -1,0 +1,49 @@
+version: '3.8'
+services:
+  ollama:
+    # Use the official Ollama image
+    image: ollama/ollama:latest
+    container_name: ollama
+    # Map port 11434 to your host to interact with Ollama's API from outside the containers
+    ports:
+      - "11434:11434"
+    # Create a volume for persistent storage of models (like llama3.1)
+    volumes:
+      - ollama_data:/root/.ollama
+    # (Optional) Add GPU support if you have an NVIDIA card and the toolkit installed
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: 1
+    #           capabilities: [gpu]
+    restart: unless-stopped
+    # Use a healthcheck to ensure Ollama is ready before starting the app
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:11434/api/tags"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    # You will replace '.' with the path to your application's Dockerfile context
+    build:
+      context: ./
+      dockerfile: Dockerfile
+    container_name: backtesting-nlu-app
+    # Your app container will wait until the 'ollama' service is healthy
+    depends_on:
+      ollama:
+        condition: service_started
+    # Set the OLLAMA_HOST environment variable so your app knows how to connect
+    # 'ollama' is the service name, which resolves to the container's internal IP
+    environment:
+      - OLLAMA_HOST=http://ollama:11434
+    # Your application's exposed port (e.g., if it's a web API)
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+
+volumes:
+  ollama_data:
